@@ -1,0 +1,160 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  admin
+  organizer
+  participant
+}
+
+enum ContestFormat {
+  individual
+  team
+  family
+}
+
+enum StageType {
+  qualifying
+  blitz
+  rinel
+  station
+  flashmob
+  elios
+  final_game
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  role      Role     @default(participant)
+  student   Student?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Parallel {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  classes   Class[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Class {
+  id          String      @id @default(cuid())
+  name        String
+  parallelId  String
+  parallel    Parallel    @relation(fields: [parallelId], references: [id])
+  students    Student[]
+  teamClasses TeamClass[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([name, parallelId])
+}
+
+model Student {
+  id        String          @id @default(cuid())
+  firstName String
+  lastName  String
+  classId   String
+  class     Class           @relation(fields: [classId], references: [id])
+  userId    String?         @unique
+  user      User?           @relation(fields: [userId], references: [id])
+  results   StudentResult[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+}
+
+model Event {
+  id          String        @id @default(cuid())
+  title       String
+  description String?
+  format      ContestFormat
+  startsAt    DateTime
+  endsAt      DateTime?
+  stages      Stage[]
+  teams       Team[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Stage {
+  id             String          @id @default(cuid())
+  eventId        String
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title          String
+  type           StageType
+  order          Int             @default(0)
+  maxPoints      Int?            // ← новое: максимальный балл за этап
+  teamResults    TeamResult[]
+  studentResults StudentResult[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model Team {
+  id          String      @id @default(cuid())
+  eventId     String
+  event       Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title       String
+  teamClasses TeamClass[]
+  results     TeamResult[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model TeamClass {
+  teamId  String
+  classId String
+  team    Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  class   Class  @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, classId])
+}
+
+model TeamResult {
+  id          String   @id @default(cuid())
+  teamId      String
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  stageId     String
+  stage       Stage    @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  stagePoints Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([teamId, stageId])
+}
+
+model StudentResult {
+  id            String        @id @default(cuid())
+  studentId     String
+  student       Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  stageId       String
+  stage         Stage         @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  contestFormat ContestFormat
+  stagePoints   Int?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@unique([studentId, stageId, contestFormat])
+}
+
+model Setting {
+  key       String   @id
+  value     String   @db.Text  
+  updatedAt DateTime @updatedAt
+}

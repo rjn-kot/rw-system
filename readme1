@@ -1,0 +1,134 @@
+# Читай и Побеждай — система рейтинга мероприятий
+
+Веб-приложение для организации и проведения ежемесячного конкурса «Читай и Побеждай»: единая база участников, учёт результатов этапов, автоматический расчёт рейтингов и аналитика.
+
+## Что умеет
+
+- **Публичная часть** — список запланированных мероприятий и рейтинги (классы, индивидуальный, семейный).
+- **Панель организатора** — создание мероприятий с этапами, команды и участники, ввод результатов, аналитика по этапам.
+- **Панель администратора** — управление пользователями и ролями (администратор, организатор, участник).
+- **Аналитика** — посещаемость по типам мероприятий, «проблемные этапы» (по % от планового максимума), экспорт в `.xlsx`.
+- **Роли и защита** — разграничение доступа через Auth.js v5 (JWT-сессии).
+
+## Стек
+
+| Слой | Технология |
+|---|---|
+| Фреймворк | Next.js 16 (App Router, Turbopack) |
+| Язык | TypeScript |
+| База данных | PostgreSQL 17 |
+| ORM | Prisma 7 (с драйвером `@prisma/adapter-pg`) |
+| Авторизация | Auth.js (NextAuth v5 beta), Credentials + JWT |
+| Стили | CSS + inline-стили, глобальные классы в `globals.css` |
+| Экспорт | `xlsx` (SheetJS) |
+| Контейнеризация | Docker + Docker Compose |
+
+## Структура проекта
+rw-system/
+├── prisma/
+│ ├── schema.prisma # схема БД
+│ └── migrations/ # миграции
+├── scripts/ # seed-скрипты и проверки
+│ ├── seed.ts # администратор
+│ ├── seed-team.ts # демо командного мероприятия
+│ ├── seed-individual.ts # демо индивидуального
+│ ├── seed-family.ts # демо семейного
+│ ├── check-rating.ts # проверка расчёта рейтингов
+│ └── update-stage-max.ts # заполнение maxPoints у этапов
+├── src/
+│ ├── app/
+│ │ ├── page.tsx # главная (мероприятия)
+│ │ ├── rating/ # публичные рейтинги
+│ │ ├── login/ # вход
+│ │ ├── admin/ # админка (пользователи)
+│ │ ├── organizer/ # панель организатора
+│ │ ├── api/ # API-роуты (auth, export)
+│ │ ├── _components/ # Header, AuthLink, RatingTable, LogoutButton
+│ │ └── globals.css # глобальные стили
+│ ├── lib/
+│ │ ├── rating.ts # расчёт рейтингов и аналитики
+│ │ └── prisma.ts # singleton PrismaClient
+│ ├── auth.ts # конфигурация Auth.js
+│ └── proxy.ts # защита маршрутов (Next.js 16)
+├── Dockerfile
+├── docker-compose.yml
+├── .env # переменные окружения (не коммитится)
+└── README.md
+
+
+
+## Быстрый старт (локально, без Docker)
+
+### Требования
+
+- Node.js 20+ (рекомендуется 22 LTS)
+- PostgreSQL 17 (или 16)
+
+### Установка
+
+1. Клонируйте репозиторий:
+
+```bash
+git clone <url-репозитория>
+cd rw-system
+Установите зависимости:
+
+bash
+npm install
+Создайте базу данных в PostgreSQL:
+
+sql
+CREATE DATABASE rw_system;
+Создайте .env в корне:
+
+env
+DATABASE_URL="postgresql://postgres:ваш_пароль@localhost:5432/rw_system"
+AUTH_SECRET="сгенерируйте: openssl rand -base64 32"
+Примените миграции:
+
+bash
+npx prisma migrate dev
+Создайте администратора:
+
+bash
+npx tsx scripts/seed.ts
+Будет создан пользователь admin@school.ru с паролем Admin12345.
+
+Запустите dev-сервер:
+
+bash
+npm run dev
+Откройте http://localhost:3000.
+Опционально: демо-данные
+bash
+npx tsx scripts/seed-team.ts         # командное мероприятие
+npx tsx scripts/seed-individual.ts   # индивидуальное
+npx tsx scripts/seed-family.ts       # семейное
+npx tsx scripts/update-stage-max.ts  # максимумы для этапов
+
+
+Создайте .env в корне рядом с docker-compose.yml:
+
+env
+POSTGRES_USER=rw_user
+POSTGRES_PASSWORD=надёжный_пароль
+POSTGRES_DB=rw_system
+AUTH_SECRET=сгенерируйте: openssl rand -base64 32
+Пароль лучше из букв и цифр: он попадает в DATABASE_URL и спецсимволы (@, :, #) ломают URL.
+
+Соберите и запустите:
+
+bash
+docker compose up -d --build
+Проверьте:
+
+bash
+docker compose ps
+docker compose logs -f app
+Создайте администратора в контейнере:
+
+bash
+docker compose exec app npx tsx scripts/seed.ts
+Откройте http://localhost:3000.
+
+Кодовое: Иркутск

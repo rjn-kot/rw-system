@@ -1,0 +1,26 @@
+# зависимости
+node_modules/
+vendor/
+.venv/
+__pycache__/
+
+# сборка
+.next/
+out/
+dist/
+build/
+*.log
+
+# секреты
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# данные (если БД/загрузки локально)
+data/
+*.sqlite
