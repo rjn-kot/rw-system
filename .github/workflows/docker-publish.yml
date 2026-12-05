@@ -26,6 +26,6 @@ jobs:
         with:
           context: .
           push: true
-          tags: rjn-kot/rw-system:latest
+          tags: rjna757/rw-system:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
